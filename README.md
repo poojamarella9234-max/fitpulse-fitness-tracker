@@ -25,8 +25,13 @@ A clean, full-stack **Fitness & Workout Tracker** web application built with **R
 
 ```text
 fitpulse-workout-tracker/
+├── api/
+│   ├── _workoutStore.ts           # Shared storage, seeding & input validation
+│   └── workouts/
+│       ├── index.ts               # Vercel Serverless Function (GET, POST /api/workouts)
+│       └── [id].ts                # Vercel Serverless Function (PUT, DELETE /api/workouts/:id)
 ├── data/
-│   └── workouts.json              # Auto-created JSON file storing all workout records
+│   └── workouts.json              # Local JSON file storing all workout records
 ├── src/
 │   ├── components/
 │   │   ├── DashboardView.tsx      # Dashboard KPIs, chart overview, and recent workouts
@@ -48,8 +53,9 @@ fitpulse-workout-tracker/
 ├── metadata.json                  # App metadata
 ├── package.json                   # Dependencies and npm scripts
 ├── README.md                      # Project documentation
-├── server.ts                      # Express.js backend API & JSON file persistence
+├── server.ts                      # Local Express.js backend API & Vite middleware
 ├── tsconfig.json                  # TypeScript configuration
+├── vercel.json                    # Vercel build, outputDirectory & SPA routing config
 └── vite.config.ts                 # Vite bundler configuration
 ```
 
@@ -57,14 +63,14 @@ fitpulse-workout-tracker/
 
 ## Backend REST API Endpoints
 
-All endpoints are served from `server.ts`:
+Locally served by `server.ts` and on Vercel served by serverless functions in `api/workouts/`:
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `GET` | `/api/workouts` | Fetch all saved workouts (sorted newest first) |
-| `POST` | `/api/workouts` | Validate and save a new workout to `data/workouts.json` |
+| `POST` | `/api/workouts` | Validate and save a new workout |
 | `PUT` | `/api/workouts/:id` | Validate and update an existing workout by ID |
-| `DELETE` | `/api/workouts/:id` | Delete a workout by ID from `data/workouts.json` |
+| `DELETE` | `/api/workouts/:id` | Delete a workout by ID |
 
 ---
 
@@ -102,13 +108,21 @@ All endpoints are served from `server.ts`:
 
 ---
 
+## Deploying to Vercel
+
+This project includes `vercel.json` and Vercel Node.js serverless handlers in `api/workouts/`:
+- `npm run build` outputs the static frontend to `dist/`.
+- Requests to `/api/workouts` and `/api/workouts/:id` are routed directly to `api/workouts/index.ts` and `api/workouts/[id].ts`.
+- Non-API routes rewrite to `/index.html` for client-side SPA navigation.
+
+---
+
 ## How Data Persistence & Validation Work
 
-- On first startup, `server.ts` checks if `data/workouts.json` exists. If not, it creates the `data/` directory and seeds 6 sample workouts for the current week so the dashboard and chart work immediately.
+- Locally, workouts are saved atomically in `data/workouts.json`. On Vercel serverless functions, `api/_workoutStore.ts` seeds from `data/workouts.json` into the writable `/tmp/fitpulse-data/workouts.json` directory.
 - Every `POST` and `PUT` request validates:
   - **Workout Name**: 2–80 characters
   - **Exercise Name**: 2–80 characters
   - **Duration**: Whole number between `1` and `600` minutes
   - **Calories**: Whole number between `1` and `10,000` kcal
   - **Date**: Valid calendar date in `YYYY-MM-DD` format
-- Updates are written atomically to `data/workouts.json` so data is preserved across server restarts.
