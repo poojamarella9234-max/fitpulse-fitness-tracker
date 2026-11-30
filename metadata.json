@@ -1,0 +1,6 @@
+{
+  "name": "FitPulse",
+  "description": "A modern Fitness & Workout Tracker web application for logging workouts, tracking duration and calories burned, and visualizing weekly fitness progress.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
